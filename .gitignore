@@ -1,0 +1,10 @@
+
+# Executable files
+a.out
+*.o
+
+# System files
+desktop.ini
+
+# VS Code
+.vscode/
