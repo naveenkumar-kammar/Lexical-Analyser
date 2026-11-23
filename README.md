@@ -1,124 +1,107 @@
-# 🔍 Lexical Analyser — C Token Recognition and Classification
+# 🔍 Lexical Analyser — C Token Identification and Classification
 
 ## 📖 Overview
 
-The **Lexical Analyser** project is a modular C application that reads a C source file, scans its contents character by character, identifies lexemes, and classifies them into token categories.
+The **Lexical Analyser** project is a command-line based C application that reads a C source file, identifies individual tokens, classifies them into token categories, and displays a lexical analysis report.
 
-The application recognizes the following token types:
+The application accepts a C source filename through command-line arguments and scans the file character by character. It recognizes supported C keywords, identifiers, operators, integer constants, floating-point constants, character constants, string literals, special characters, and preprocessor directives. Tokens that do not match the supported categories are classified as **UNKNOWN**.
 
-1. **Keywords** such as `int`, `char`, `if`, `else`, and `return`.
-2. **Identifiers** such as variable names and function names.
-3. **Constants** such as integer and decimal numeric values.
-4. **Character Constants** such as `'A'` and supported escaped character forms.
-5. **String Literals** such as `"Emertxe Info"`.
-6. **Operators** such as `+`, `-`, `==`, `++`, and `&&`.
-7. **Special Characters** such as `{`, `}`, `(`, `)`, `;`, and `,`.
-8. **Preprocessor Directives** such as `#include` and `#define`.
-9. **Unknown Tokens** for lexemes that do not match the implemented categories.
-
-The lexer skips whitespace and comments, reads identifiers and numeric lexemes, handles quoted character and string literals, and checks one-, two-, and three-character operators. The application displays each recognized token and its token type in a formatted report, along with the total number of tokens.
-
-The source file used by the current implementation is `sample.c`, which is opened by `initializeLexer()`.
+After scanning the source file, the program displays each token with its type, the total number of tokens processed, and a summary containing the count of each token category.
 
 ## 🎯 Why This Project?
 
-This project provides practical experience with the first stage of a compiler: lexical analysis. It demonstrates how a source program can be broken into meaningful tokens before syntax analysis.
+This project provides practical experience in understanding how a lexical analyser reads source code and separates it into meaningful tokens. It demonstrates the initial stage of compiler design, where source characters are grouped and classified before further processing.
 
 Key concepts practiced include:
 
+- Command-line argument handling using `argc` and `argv`
 - Modular programming in C
-- Lexical analysis and tokenization
-- Character-by-character file scanning
-- Structures and enumerations
+- File handling using `fopen()`, `fgetc()`, `ungetc()`, and `fclose()`
+- Character-by-character input scanning
+- Token and lexeme identification
 - Keyword and identifier recognition
-- Operator and special-character recognition
-- Numeric constant validation
+- Integer and floating-point constant validation
 - Character constant and string literal validation
-- Preprocessor directive recognition
+- Operator and special-character recognition
+- Preprocessor directive identification
 - Single-line and multi-line comment handling
-- Lookahead and character pushback using `fgetc()` and `ungetc()`
-- File handling using `fopen()` and `fclose()`
-- Token-length and buffer-overflow handling
-- Token categorization and formatted output
+- Lookahead and character pushback
+- Token buffer and overflow handling
+- Structures and enumerations
+- Input validation and error handling
+- Terminal formatting using ANSI escape codes
 
 ## 🛠️ Technologies Used
 
 | Technology / Concept | Usage |
 | -------------------- | ----- |
 | **C** | Core programming language |
-| **Lexical Analysis** | Scans source code and identifies individual lexemes |
-| **File Handling** | Reads the source file using `fopen()`, `fgetc()`, and `fclose()` |
-| **Character Handling** | Uses character-classification functions such as `isspace()`, `isdigit()`, and `isalpha()` |
-| **Structures** | Stores a token's lexeme and token type in the `Token` structure |
-| **Enumerations** | Defines token categories using `TokenType` |
-| **String Handling** | Compares keywords and validates identifiers, constants, and literals |
-| **Lookahead and Pushback** | Uses `fgetc()` and `ungetc()` to recognize multi-character lexemes and operators |
-| **Modular Programming** | Separates lexer scanning, keyword checking, token utilities, and main control flow |
-| **ANSI Escape Codes** | Displays colored terminal headings, token reports, and error messages |
+| **Command-Line Arguments** | Accepts the C source filename to be analysed |
+| **File Handling** | Reads the source file using `fopen()`, `fgetc()`, `ungetc()`, and `fclose()` |
+| **Lexical Analysis** | Scans source code and identifies individual tokens |
+| **Tokenization** | Groups input characters into lexemes |
+| **Structures** | Stores each token's lexeme and token category |
+| **Enumerations** | Defines the available token types |
+| **String Handling** | Compares and validates keywords, identifiers, and literals |
+| **Character Handling** | Uses character classification functions such as `isalpha()`, `isdigit()`, and `isspace()` |
+| **Lookahead and Pushback** | Uses `fgetc()` and `ungetc()` to inspect and return characters during scanning |
+| **ANSI Escape Codes** | Displays colored terminal messages and reports |
+| **Modular Programming** | Separates token scanning, keyword lookup, token validation, and main control flow |
 
 The project uses standard C headers including `stdio.h`, `ctype.h`, and `string.h`.
 
 ## 🏗️ System Architecture
 
 ```text
-                       +---------------------------+
-                       |          main.c           |
-                       | Initialize Lexer          |
-                       | Read and Display Tokens   |
-                       | Count Total Tokens        |
-                       +-------------+-------------+
-                                     |
-                                     v
-                       +---------------------------+
-                       |          lexer.c          |
-                       | initializeLexer()         |
-                       | getNextToken()            |
-                       | closeLexer()              |
-                       +-------------+-------------+
-                                     |
-              +----------------------+----------------------+
-              |                      |                      |
-              v                      v                      v
-      +---------------+      +----------------+     +----------------+
-      |  keyword.c    |      | token_utils.c  |     |   token.h      |
-      | isKeyword()   |      | isOperator()   |     | Token          |
-      | Keyword List  |      | isIdentifier() |     | TokenType      |
-      +-------+-------+      | isConstant()   |     | Max Token Size |
-              |              | Literal Checks |     +----------------+
-              |              | Categorization |
-              |              +-------+--------+
-              |                      |
-              +----------------------+
-                                     |
-                                     v
-                       +---------------------------+
-                       |       Token Structure     |
-                       |       lexeme[]            |
-                       |       TokenType           |
-                       +-------------+-------------+
-                                     |
-                                     v
-                       +---------------------------+
-                       |       Token Report        |
-                       | TOKEN | TOKEN TYPE        |
-                       | Total Token Count         |
-                       +---------------------------+
+                         +---------------------------+
+                         |           main.c          |
+                         | Command-Line Arguments    |
+                         | File Initialization       |
+                         | Token Processing          |
+                         | Token Counts and Report   |
+                         +-------------+-------------+
+                                       |
+                                       v
+                         +---------------------------+
+                         |          lexer.c          |
+                         | Source File Scanning      |
+                         | Character-by-Character    |
+                         | Token / Lexeme Extraction |
+                         +-------------+-------------+
+                                       |
+                         +-------------+-------------+
+                         |                           |
+                         v                           v
+                +----------------+          +------------------+
+                | token_utils.c  |          |   keyword.c      |
+                | Token Checking |          | Keyword Lookup   |
+                | Classification |          | Supported Words  |
+                | Validation     |          +------------------+
+                +--------+-------+
+                         |
+             +-----------+------------+
+             |           |            |
+             v           v            v
+       +-----------+ +-----------+ +----------------+
+       | token.h   | | lexer.h   | | token_utils.h  |
+       | Token     | | Lexer     | | Utility        |
+       | Structure | | Functions | | Prototypes     |
+       | TokenType | |           | |                |
+       +-----------+ +-----------+ +----------------+
+                                       |
+                                       v
+                           +-----------------------+
+                           | Token Classification  |
+                           +-----------+-----------+
+                                       |
+                                       v
+                           +-----------------------+
+                           | Lexical Analysis      |
+                           | Report and Summary    |
+                           +-----------------------+
 
-             +----------------+       +----------------+
-             |   lexer.h      |       | keyword.h      |
-             | Lexer APIs     |       | Keyword API    |
-             +----------------+       +----------------+
-
-                       +---------------------------+
-                       |       token_utils.h       |
-                       | Validation and            |
-                       | Categorization Prototypes |
-                       +---------------------------+
-
-                       +---------------------------+
-                       |          sample.c         |
-                       |      Input C Source       |
-                       +---------------------------+
+                    Input: C Source File (.c)
+                    Output: Token / Token Type / Counts
 ```
 
 ## 🔄 Program Flow
@@ -126,49 +109,33 @@ The project uses standard C headers including `stdio.h`, `ctype.h`, and `string.
 ```mermaid
 flowchart TD
     A([Program Start]) --> B[Display Lexical Analyser Title]
-    B --> C[Initialize Lexer with sample.c]
-    C --> D{Source File Opened?}
-    D -->|No| E[Display File Opening Error]
-    E --> F[Get Token Status and Display]
-    F --> Z([Program Exit])
-    D -->|Yes| G[Display Lexical Analysis Report Header]
-    G --> H[Read Next Character]
-    H --> I{End of File?}
-    I -->|Yes| J[Stop Token Scanning]
-    I -->|No| K[Skip Whitespace]
-    K --> L{Comment?}
-    L -->|Single-line| M[Skip Until Newline or EOF]
-    M --> H
-    L -->|Multi-line| N[Skip Until Closing Comment Delimiter]
-    N --> H
-    L -->|No| O[Build Next Lexeme]
-    O --> P{Lexeme Category}
-    P -->|Identifier or Keyword| Q[Read Alphanumeric and Underscore]
-    P -->|Number| R[Read Numeric Characters and Decimal Points]
-    P -->|Character Literal| S[Read Quoted Character Sequence]
-    P -->|String Literal| T[Read Quoted String Sequence]
-    P -->|Preprocessor| U[Read Directive Beginning with #]
-    P -->|Operator| V[Check One, Two, or Three Character Operator]
-    P -->|Other Character| W[Store Character as Lexeme]
-    Q --> X[Categorize Token]
-    R --> X
-    S --> X
-    T --> X
-    U --> X
-    V --> X
-    W --> X
-    X --> Y[Display Token and Token Type]
-    Y --> AA[Increment Token Count]
-    AA --> H
-    J --> AB[Close Lexer File]
-    AB --> AC[Display Total Token Count]
-    AC --> Z
+    B --> C{Exactly One Filename Argument?}
+    C -->|No| D[Display Command-Line Usage Error]
+    D --> Z([Program Exit])
+    C -->|Yes| E[Initialize Lexer and Open Source File]
+    E --> F{File Opened Successfully?}
+    F -->|No| G[Display File Opening Error]
+    G --> Z
+    F -->|Yes| H[Display Lexical Analysis Report Heading]
+    H --> I[Read Next Character from Source File]
+    I --> J[Skip Whitespace]
+    J --> K{End of File?}
+    K -->|Yes| L[Close Source File]
+    K -->|No| M[Identify Token Beginning]
+    M --> N[Scan Identifier, Number, Literal, Directive, Operator or Special Character]
+    N --> O[Classify Token]
+    O --> P[Display Lexeme and Token Type]
+    P --> Q[Update Token Category Counter]
+    Q --> I
+    L --> R[Display Total Token Count]
+    R --> S[Display Analysis Summary]
+    S --> Z
 ```
 
 ## 📂 Project Structure
 
 ```text
-Lexical-Analyser/
+Lexical-Analyser_Naveenkumar-Kammar/
 │
 ├── README.md
 ├── main.c
@@ -182,141 +149,158 @@ Lexical-Analyser/
 ├── sample.c
 │
 └── Sample_Outputs/
-    ├── File_Opening_Error.png
-    ├── Output_1.png
-    ├── Output_2.png
-    ├── Output_3.png
-    └── Output_4.png
+    ├── Cmd_Line_Argument_Error.png
+    ├── File_Opening_Error(2).png
+    ├── Sample_Output1.png
+    └── Sample_Output2.png
 ```
 
 ## 🔑 Key Functions
 
-### 🔎 Lexer Initialization and Token Scanning
+### 🔍 Lexer Initialization
 
-The lexer initialization and scanning functions are implemented in `lexer.c`.
+The lexer is initialized using the source filename:
 
-**`initializeLexer(const char *filename)`**
+```c
+initializeLexer(const char *filename);
+```
+
+The initialization process:
 
 1. Checks whether the filename is `NULL`.
-2. Closes a previously opened source file, if present.
-3. Opens the specified source file in read mode.
-4. Returns `SUCCESS` when the file is opened, otherwise returns `FAILURE`.
+2. Closes a previously opened source file, if one exists.
+3. Opens the supplied source file in read mode using `fopen()`.
+4. Returns `SUCCESS` if the file is opened successfully; otherwise, returns `FAILURE`.
 
-**`getNextToken(void)`**
+### 🧩 Token Extraction
 
-1. Checks whether the source file is initialized.
-2. Reads characters from the file using `fgetc()`.
-3. Skips whitespace characters.
-4. Identifies the beginning of a lexeme.
-5. Reads the complete lexeme according to its form: identifier, number, character literal, string literal, preprocessor directive, operator, or single character.
-6. Uses `ungetc()` to return lookahead characters that belong to the next token.
-7. Marks a token as `UNKNOWN` if its lexeme exceeds the token buffer capacity.
-8. Calls `categorizeToken()` to determine the token type.
-9. Returns the completed `Token` structure.
+The `getNextToken()` function scans the source file and returns the next token.
 
-**`closeLexer(void)`**
+The token extraction process:
 
-Closes the currently opened source file and resets the file pointer to `NULL`.
+1. Reads characters from the source file using `fgetc()`.
+2. Skips whitespace characters.
+3. Checks for the end of the file.
+4. Identifies the beginning of a token.
+5. Reads the remaining characters belonging to that token.
+6. Uses lookahead and `ungetc()` where required to return delimiter characters to the input stream.
+7. Checks whether the token exceeds the maximum token buffer size.
+8. Calls `categorizeToken()` to determine the token category.
+9. Returns the completed token to the main function.
 
-### 🗝️ Keyword Recognition
+The lexer handles identifiers, numeric constants, character constants, string literals, preprocessor directives, comments, operators, and special characters.
 
-Keyword recognition is implemented in `keyword.c`.
+### 🔑 Keyword Identification
 
-**`isKeyword(const char *str)`**
+The `isKeyword()` function compares a lexeme against the supported keyword list.
+
+The keyword identification process:
 
 1. Checks whether the input string is `NULL`.
-2. Iterates through the predefined keyword array.
-3. Compares the input lexeme with each keyword using `strcmp()`.
-4. Returns `SUCCESS` when a match is found; otherwise returns `FAILURE`.
+2. Determines the number of supported keywords.
+3. Compares the input string with each keyword using `strcmp()`.
+4. Returns `SUCCESS` when a match is found; otherwise, returns `FAILURE`.
 
-The keyword list contains 32 entries, including data types, storage-class specifiers, control-flow keywords, and other keywords defined in the source.
+### 🛠️ Token Validation and Classification
 
-### 🧩 Token Validation and Categorization
-
-The token utility functions are implemented in `token_utils.c`.
+The `token_utils.c` module contains functions that validate and classify extracted lexemes.
 
 | Function | Purpose |
 | -------- | ------- |
-| `isOperator()` | Checks whether a lexeme matches one of the supported operators |
-| `isSpecialCharacter()` | Checks whether a character belongs to the predefined special-character list |
-| `isIdentifier()` | Validates an identifier beginning with an alphabetic character or underscore, followed by letters, digits, or underscores |
-| `isConstant()` | Validates an integer or decimal numeric lexeme with at least one digit and no more than one decimal point |
-| `isCharacterConstant()` | Checks quoted character constants and the supported escape-character forms |
-| `isStringLiteral()` | Checks double-quoted strings and validates supported escape sequences |
-| `categorizeToken()` | Assigns the appropriate token type to a token |
-| `getTokenTypeName()` | Returns the display name corresponding to a `TokenType` value |
+| `isOperator()` | Checks whether a lexeme matches a supported operator |
+| `isSpecialCharacter()` | Checks for supported special characters such as parentheses, braces, brackets, comma, semicolon, colon, and dot |
+| `isIdentifier()` | Validates identifier naming rules |
+| `isConstant()` | Checks whether a lexeme is a valid integer or floating-point constant |
+| `isFloatingConstant()` | Validates floating-point constant format |
+| `isCharacterConstant()` | Validates a character constant with one ordinary character or a supported escape sequence |
+| `isStringLiteral()` | Validates a string literal and its supported escape sequences |
+| `isPreprocessor()` | Checks whether a lexeme matches a supported preprocessor directive |
+| `categorizeToken()` | Assigns the appropriate token category |
+| `getTokenTypeName()` | Returns the display name corresponding to a token category |
 
-The categorization function checks for preprocessor directives, keywords, identifiers, numeric constants, character constants, string literals, operators, and single-character special symbols. Lexemes that do not match these categories are marked as `UNKNOWN`.
+The integer constant validation supports decimal, octal, and hexadecimal forms, along with the suffix patterns implemented in the source. Floating-point validation handles decimal points, exponents, and supported floating suffixes.
 
-### 🧱 Token Structure and Types
+### 📝 Token Categories
 
-The token definitions are maintained in `token.h`.
+The application defines the following token categories:
 
-The `Token` structure contains:
-
-- `lexeme[MAX_TOKEN_SIZE]` — stores the token text.
-- `type` — stores the corresponding token category.
-
-The `TokenType` enumeration defines:
-
-- `KEYWORD`
-- `OPERATOR`
-- `SPECIAL_CHARACTER`
-- `CONSTANT`
-- `CHARACTER_CONSTANT`
-- `STRING_LITERAL`
-- `IDENTIFIER`
-- `UNKNOWN`
-- `PREPROCESSOR`
-- `END_OF_FILE`
-
-The maximum token buffer size is defined by `MAX_TOKEN_SIZE` as 100.
+| Token Type | Description |
+| ---------- | ----------- |
+| **KEYWORD** | A word matching an entry in the supported C keyword list |
+| **IDENTIFIER** | A valid identifier beginning with an alphabetic character or underscore |
+| **OPERATOR** | A supported arithmetic, relational, logical, bitwise, assignment, or other listed operator |
+| **INTEGER_CONSTANT** | A supported decimal, octal, or hexadecimal integer constant |
+| **FLOATING_CONSTANT** | A supported floating-point constant |
+| **CHARACTER_CONSTANT** | A valid character constant |
+| **STRING_LITERAL** | A valid string literal |
+| **SPECIAL_CHARACTER** | A supported delimiter or punctuation character |
+| **PREPROCESSOR** | A supported preprocessor directive |
+| **UNKNOWN** | A lexeme that does not match the supported token categories |
+| **END_OF_FILE** | Indicates that the end of the source file has been reached |
 
 ### 🛡️ Validation and Error Handling
 
-The implementation includes checks for:
+The application checks:
 
-1. A `NULL` filename during lexer initialization.
-2. Failure to open the source file.
-3. A `NULL` input string in keyword and token-validation functions.
-4. Invalid identifier, numeric constant, character constant, and string literal formats.
-5. Token lexemes that exceed the available token buffer size.
-6. Unterminated block comments, which are returned as `UNKNOWN` tokens.
+1. That exactly one source filename is supplied through the command line.
+2. That the source file can be opened successfully.
+3. That token scanning does not write beyond the configured token buffer.
+4. That identifiers, numeric constants, character constants, and string literals follow the validation rules implemented in the project.
+5. That extracted lexemes are classified into the supported token categories or marked as `UNKNOWN`.
 
-The lexer also uses `END_OF_FILE` to indicate that scanning has reached the end of the source file.
+The lexer also skips whitespace and comments while scanning. If a token exceeds the token buffer limit, it is returned with the `UNKNOWN` category.
 
-## 💾 File Handling
+## 💾 File Handling and Token Processing
 
 ### 📥 Source File Reading
 
 ```text
-        sample.c
-            |
-            v
-Initialize Lexer
-            |
-            v
-Open Source File in Read Mode
-            |
-            v
-Read Characters Using fgetc()
-            |
-            v
-Build and Categorize Tokens
-            |
-            v
-Display Token and Token Type
-            |
-            v
-Continue Until END_OF_FILE
-            |
-            v
-Close Source File
+        C Source File
+              |
+              v
+       Open File in Read Mode
+              |
+              v
+       Read Character by Character
+              |
+              v
+         Skip Whitespace
+              |
+              v
+        Identify Token Start
+              |
+              v
+         Extract Lexeme
+              |
+              v
+       Classify Extracted Token
 ```
 
-The lexer reads the source file in text mode. It processes the input character by character and uses `ungetc()` to push back lookahead characters when they are not part of the current lexeme. Single-line and multi-line comments are skipped during scanning.
+### 📤 Token Report Generation
 
-The current `main.c` implementation initializes the lexer with the fixed filename `sample.c`; it does not accept a source filename through command-line arguments.
+```text
+       Extracted Token
+              |
+              v
+       Determine Token Type
+              |
+              v
+       Display Lexeme and Type
+              |
+              v
+       Update Category Counter
+              |
+              v
+       Process Next Token
+              |
+              v
+       End of Source File
+              |
+              v
+       Display Total and Summary
+```
+
+The lexer reads the source file in text mode. It uses `fgetc()` to read individual characters and `ungetc()` to return lookahead characters when they do not belong to the current token. The source file is closed using `fclose()` after token processing is complete.
 
 ## 🚀 How to Run
 
@@ -328,43 +312,61 @@ Compile all source files together from the project directory:
 gcc main.c lexer.c keyword.c token_utils.c -o lexer
 ```
 
+The command generates an executable named `lexer`.
+
 ### ▶️ Run
 
-Make sure `sample.c` is present in the same working directory as the executable, then run:
+Run the lexical analyser by supplying a C source filename:
+
+```bash
+./lexer sample.c
+```
+
+The program displays the lexical analysis report, including each token, its category, the total number of tokens, and the analysis summary.
+
+### ❌ Invalid Usage Examples
+
+**No filename supplied**
 
 ```bash
 ./lexer
 ```
 
-The program reads `sample.c`, displays each recognized token with its token type, and prints the total token count.
+**More than one filename supplied**
 
-### ❌ File Opening Error
-
-If `sample.c` is missing or cannot be opened, the program displays a file-opening error.
-
-```text
-File opening failed!
+```bash
+./lexer sample.c test.c
 ```
 
-To avoid this error, check that `sample.c` exists in the current working directory and that the program has permission to read it.
+**File does not exist or cannot be opened**
+
+```bash
+./lexer missing.c
+```
+
+Provide exactly one source filename as a command-line argument. The input file must be accessible from the current working directory or supplied with a valid path.
 
 ## 📚 Learnings & Outcomes
 
-- Improved understanding of lexical analysis and the role of a lexer in a compiler.
-- Practiced modular C programming by separating scanning, keyword recognition, and token utilities.
-- Learned to scan source code character by character.
-- Implemented token recognition for keywords, identifiers, constants, operators, and special characters.
-- Practiced validating character constants and string literals, including supported escape sequences.
-- Implemented recognition of preprocessor directives.
-- Learned to skip single-line and multi-line comments during lexical scanning.
+- Improved understanding of command-line arguments using `argc` and `argv`.
+- Practiced modular C programming by separating lexer, keyword lookup, token utilities, and main control flow.
+- Learned how a lexical analyser scans source code character by character.
+- Implemented token extraction and lexeme classification.
+- Practiced keyword and identifier recognition.
+- Implemented validation for integer and floating-point constants.
+- Practiced character constant and string literal validation, including supported escape sequences.
+- Implemented operator, special-character, and preprocessor directive recognition.
+- Learned how to skip single-line and multi-line comments during lexical scanning.
 - Strengthened file handling using `fopen()`, `fgetc()`, `ungetc()`, and `fclose()`.
-- Practiced structures and enumerations to represent tokens and token categories.
-- Improved string handling, input validation, and token buffer management.
-- Gained practical experience in building a modular lexical analyser in C.
+- Practiced lookahead and pushback while scanning multi-character tokens.
+- Used structures and enumerations to store and classify tokens.
+- Implemented token counting and generated a lexical analysis summary.
+- Improved input validation, buffer handling, and error reporting.
+- Gained practical experience with the lexical analysis stage of compiler design.
 
 ## ⭐ Project Summary
 
-> **Lexical Analyser** is a modular command-line C application that scans a C source file and classifies its lexemes into token categories such as keywords, identifiers, constants, operators, special characters, character constants, string literals, and preprocessor directives. It demonstrates character-by-character scanning, token validation, file handling, structures, enumerations, and modular programming.
+> **Lexical Analyser** is a command-line C application that reads a C source file, extracts lexemes, classifies them into supported token categories, and generates a lexical analysis report with token counts. It demonstrates character-by-character scanning, tokenization, keyword and identifier recognition, constant and literal validation, operator recognition, preprocessor handling, file processing, and modular programming.
 
 ## 👨‍💻 Author
 
