@@ -1,29 +1,29 @@
 #include "token_utils.h"
 #include "keyword.h"
 
-/*  */
+/* Check whether a string is a supported operator */
 int isOperator(const char *str)
 {
-    /*  */
+    /* Declare variables for list traversal */
     int i, size;
 
-    /*  */
+    /* Document the next step in the current operation */
     const char *operators[] = {"+", "-", "*", "/", "%", "=", "==", "!=", "<=", ">=", ">", "<", "++", "--", "&&", "||", "!", "&", "|",
-                               "~", "^", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "<<=", ">>=", "&=", "|=", "^=", "?", "->"};
+                               "~", "^", "+=", "-=", "*=", "/=", "%=", "<<", ">>", "<<=", ">>=", "&=", "|=", "^=", "?", "->", "##"};
 
-    /*  */
+    /* Reject a NULL input string */
     if (str == NULL)
     {
         return FAILURE;
     }
 
-    /*  */
+    /* Determine the number of entries in the list */
     size = sizeof(operators) / sizeof(operators[0]);
 
-    /*  */
+    /* Search the supported directive list */
     for (i = 0; i < size; i++)
     {
-        /*  */
+        /* Compare the input with the supported list entry */
         if (strcmp(str, operators[i]) == 0)
         {
             return SUCCESS;
@@ -33,24 +33,23 @@ int isOperator(const char *str)
     return FAILURE;
 }
 
-/*  */
+/* Check whether a character is a special character */
 int isSpecialCharacter(char ch)
 {
-    /*  */
+    /* Declare variables for list traversal */
     int i, size;
 
-    /*  */
-    const char special[] = {'!', '"', '#', '$', '%', '&', '\'', '(', ')', '*', '+', ',', '-', '.', '/', ':', ';', '<', '=', '>', '?',
-                             '@', '[', '\\', ']', '^', '_', '`', '{', '|', '}', '~'};
+    /* Document the next step in the current operation */
+    const char special[] = {'(', ')', '[', ']', '{', '}', ',', ';', ':', '.'};
 
-    /*  */
+    /* Determine the number of entries in the list */
     size = sizeof(special) / sizeof(special[0]);
 
-    /*  */
-    for(i=0; i<size; i++)
+    /* Search the supported directive list */
+    for (i = 0; i < size; i++)
     {
-        /*  */
-        if(ch == special[i])
+        /* Check the required condition */
+        if (ch == special[i])
         {
             return SUCCESS;
         }
@@ -59,29 +58,29 @@ int isSpecialCharacter(char ch)
     return FAILURE;
 }
 
-/*  */
-int isIdentifier(const char* str)
+/* Validate the format of an identifier */
+int isIdentifier(const char *str)
 {
-    /*  */
+    /* Declare the required local variable */
     int i;
 
-    /*  */
-    if(str == NULL)
+    /* Reject a NULL input string */
+    if (str == NULL)
     {
         return FAILURE;
     }
 
-    /*  */
+    /* Check the first character of the identifier */
     if (!isalpha((unsigned char)str[0]) && str[0] != '_')
     {
         return FAILURE;
     }
 
-    /*  */
-    for(i=1; str[i] != '\0'; i++)
+    /* Validate the remaining identifier characters */
+    for (i = 1; str[i] != '\0'; i++)
     {
-        /*  */
-        if(!isalpha((unsigned char)str[i]) && !isdigit((unsigned char)str[i]) && str[i] != '_')
+        /* Check the first character of the identifier */
+        if (!isalpha((unsigned char)str[i]) && !isdigit((unsigned char)str[i]) && str[i] != '_')
         {
             return FAILURE;
         }
@@ -90,102 +89,287 @@ int isIdentifier(const char* str)
     return SUCCESS;
 }
 
-/*  */
-int isConstant(const char* str)
+/* Check whether the integer suffix is valid */
+static int isIntegerSuffix(const char *str)
 {
-    /*  */
-    int i, digit_count = 0, dot_count = 0;
+    /* Initialize the validation index */
+    int i = 0;
+    char ch;
 
-    /*  */
-    if(str == NULL || str[0] == '\0')
+    /* Check unsigned suffix */
+    if (str[i] == 'u' || str[i] == 'U')
+    {
+        i++;
+    }
+
+    /* Check long suffix */
+    if (str[i] == 'l' || str[i] == 'L')
+    {
+        /* Read the current character from the string */
+        ch = str[i];
+        i++;
+
+        /* Check long long suffix */
+        if (str[i] == ch)
+        {
+            i++;
+        }
+    }
+
+    /* Check unsigned suffix after long suffix */
+    else if (i == 0 && (str[i] == 'l' || str[i] == 'L'))
+    {
+        /* Read the current character from the string */
+        ch = str[i];
+        i++;
+
+        /* Check for a repeated long suffix */
+        if (str[i] == ch)
+        {
+            i++;
+        }
+    }
+
+    /* Handle an integer constant without a suffix */
+    if (i == 0)
+    {
+        /* Return the result of the operation */
+        return (*str == '\0') ? SUCCESS : FAILURE;
+    }
+
+    /* Check for an unsigned integer suffix */
+    if (str[i] == 'u' || str[i] == 'U')
+    {
+        /* Prevent a repeated unsigned suffix */
+        if (str[i - 1] == 'u' || str[i - 1] == 'U')
+        {
+            return FAILURE;
+        }
+
+        i++;
+    }
+
+    /* Return the result of the operation */
+    return (str[i] == '\0') ? SUCCESS : FAILURE;
+}
+
+/* Check whether the integer constant is valid */
+static int isIntegerConstant(const char *str)
+{
+    /* Initialize the validation index */
+    int i = 0;
+
+    /* Reject a NULL input string */
+    if (str == NULL || str[0] == '\0')
     {
         return FAILURE;
     }
 
-    /*  */
-    for(i=0; str[i] != '\0'; i++)
+    /* Hexadecimal integer constant */
+    if (str[0] == '0' && (str[1] == 'x' || str[1] == 'X'))
     {
-        /*  */
-        if(isdigit((unsigned char)str[i]))
-        {
-            /*  */
-            digit_count++;
-        }
-        
-        /*  */
-        else if(str[i] == '.')
-        {
-            /*  */
-            dot_count++;
+        /* Document the next step in the current operation */
+        i = 2;
 
-            /*  */
-            if(dot_count > 1)
-            {
-                return FAILURE;
-            }
+        /* Require at least one hexadecimal digit */
+        if (!isxdigit((unsigned char)str[i]))
+        {
+            return FAILURE;
         }
 
-        /*  */
-        else
+        /* Read all hexadecimal digits */
+        while (isxdigit((unsigned char)str[i]))
+        {
+            i++;
+        }
+    }
+
+    /* Octal integer constant */
+    else if (str[0] == '0' && isdigit((unsigned char)str[1]))
+    {
+        i = 1;
+
+        /* Read all octal digits */
+        while (str[i] >= '0' && str[i] <= '7')
+        {
+            i++;
+        }
+
+        /* Reject digits that are invalid in an octal constant */
+        if (isdigit((unsigned char)str[i]))
         {
             return FAILURE;
         }
     }
 
-    /*  */
-    if(digit_count > 0)
-    {
-        return SUCCESS;
-    }
+    /* Decimal integer constant */
     else
     {
-        return FAILURE;
+        /* Check the required condition */
+        if (!isdigit((unsigned char)str[i]))
+        {
+            return FAILURE;
+        }
+
+        /* Read all decimal digits */
+        while (isdigit((unsigned char)str[i]))
+        {
+            /* Advance past the escape marker */
+            i++;
+        }
     }
+
+    /* Validate the remaining integer suffix */
+    return isIntegerSuffix(&str[i]);
 }
 
-/*  */
-int isCharacterConstant(const char *str)
+/* Check whether the floating constant is valid */
+int isFloatingConstant(const char *str)
 {
-    /*  */
+    /* Initialize the validation index */
+    int i = 0;
+    int digit_count = 0;
+    int dot_count = 0;
+    int exponent_count = 0;
     int len;
 
-    /*  */
-    if(str == NULL)
+    /* Reject a NULL input string */
+    if (str == NULL || str[0] == '\0')
     {
         return FAILURE;
     }
 
-    /*  */
+    /* Determine the length of the floating constant */
     len = strlen(str);
 
-    /*  */
-    if(len < 3)
+    /* Remove floating suffix */
+    if (str[len - 1] == 'f' || str[len - 1] == 'F' ||
+        str[len - 1] == 'l' || str[len - 1] == 'L')
+    {
+        /* Exclude the floating-point suffix from validation */
+        len--;
+    }
+
+    /* Check digits before decimal point */
+    while (i < len && isdigit((unsigned char)str[i]))
+    {
+        /* Document the next step in the current operation */
+        digit_count++;
+        i++;
+    }
+
+    /* Check decimal point */
+    if (i < len && str[i] == '.')
+    {
+        /* Record the decimal point */
+        dot_count++;
+        i++;
+
+        /* Check digits after decimal point */
+        while (i < len && isdigit((unsigned char)str[i]))
+        {
+            /* Document the next step in the current operation */
+            digit_count++;
+            i++;
+        }
+    }
+
+    /* At least one digit is required */
+    if (digit_count == 0)
     {
         return FAILURE;
     }
 
-    /*  */
-    if(str[0] != '\'' || str[len - 1] != '\'')
+    /* Check exponent */
+    if (i < len && (str[i] == 'e' || str[i] == 'E'))
     {
-        return FAILURE;
+        /* Record the exponent */
+        exponent_count++;
+        i++;
+
+        /* Optional exponent sign */
+        if (i < len && (str[i] == '+' || str[i] == '-'))
+        {
+            i++;
+        }
+
+        /* At least one exponent digit is required */
+        if (i >= len || !isdigit((unsigned char)str[i]))
+        {
+            return FAILURE;
+        }
+
+        /* Read digits in the numeric portion */
+        while (i < len && isdigit((unsigned char)str[i]))
+        {
+            i++;
+        }
     }
 
-    /*  */
-    if(len == 3 && (unsigned char)str[1] >= 32 && str[1] != 127)
+    /* Entire string must be consumed */
+    if (i == len && (dot_count > 0 || exponent_count > 0))
     {
         return SUCCESS;
     }
 
-    /*  */
-    if(len == 4 && str[1] == '\\')
+    return FAILURE;
+}
+
+/* Check whether the constant is valid */
+int isConstant(const char *str)
+{
+    /* Check both supported numeric constant formats */
+    if (isIntegerConstant(str) || isFloatingConstant(str))
     {
-        /*  */
-        if (str[2] == 'n' || str[2] == 't' || str[2] == 'r' || str[2] == '\\' || str[2] == '\'' || str[2] == '\"' || str[2] == '0' || 
-            str[2] == 'a' || str[2] == 'b' || str[2] == 'f' || str[2] == 'v' || str[2] == '?') 
+        return SUCCESS;
+    }
+
+    return FAILURE;
+}
+
+/* Validate a character constant */
+int isCharacterConstant(const char *str)
+{
+    /* Declare the input length variable */
+    int len;
+
+    /* Reject a NULL input string */
+    if (str == NULL)
+    {
+        return FAILURE;
+    }
+
+    /* Determine the length of the floating constant */
+    len = strlen(str);
+
+    /* Require an opening quote, content, and closing quote */
+    if (len < 3)
+    {
+        return FAILURE;
+    }
+
+    /* Check the opening and closing quote characters */
+    if (str[0] != '\'' || str[len - 1] != '\'')
+    {
+        return FAILURE;
+    }
+
+    /* Check for a single ordinary character */
+    if (len == 3 && (unsigned char)str[1] >= 32 && str[1] != 127)
+    {
+        return SUCCESS;
+    }
+
+    /* Check for a supported one-character escape sequence */
+    if (len == 4 && str[1] == '\\')
+    {
+        /* Validate the escape character */
+        if (str[2] == 'n' || str[2] == 't' || str[2] == 'r' || str[2] == '\\' || str[2] == '\'' || str[2] == '\"' || str[2] == '0' ||
+            str[2] == 'a' || str[2] == 'b' || str[2] == 'f' || str[2] == 'v' || str[2] == '?')
         {
             return SUCCESS;
-        } 
-        else 
+        }
+        else
         {
             return FAILURE;
         }
@@ -194,68 +378,68 @@ int isCharacterConstant(const char *str)
     return FAILURE;
 }
 
-/*  */
+/* Validate a string literal */
 int isStringLiteral(const char *str)
 {
-    /*  */
+    /* Declare storage for the suffix character */
     char ch;
     int len, i;
 
-    /*  */
-    if(str == NULL)
+    /* Reject a NULL input string */
+    if (str == NULL)
     {
         return FAILURE;
     }
 
-    /*  */
+    /* Determine the length of the floating constant */
     len = strlen(str);
 
-    /*  */
-    if(len < 2)
+    /* Require at least the opening and closing quotation marks */
+    if (len < 2)
     {
         return FAILURE;
     }
 
-    /*  */
-    if(str[0] != '\"' || str[len - 1] != '\"')
+    /* Check the opening and closing quote characters */
+    if (str[0] != '\"' || str[len - 1] != '\"')
     {
         return FAILURE;
     }
 
-    /*  */
-    for(i=1; i<len - 1; i++)
+    /* Validate the remaining identifier characters */
+    for (i = 1; i < len - 1; i++)
     {
-        /*  */
+        /* Read the current character from the string */
         ch = str[i];
 
-        /*  */
-        if(ch == '\n' || ch == '\r')
+        /* Reject newline characters inside the string literal */
+        if (ch == '\n' || ch == '\r')
         {
             return FAILURE;
         }
 
-        /*  */
-        if(ch == '\\')
+        /* Check the escape sequence in the string */
+        if (ch == '\\')
         {
-            /*  */
+            /* Advance past the escape marker */
             i++;
 
-            /*  */
-            if(i >= len - 1)
+            /* Require at least one exponent digit */
+            if (i >= len - 1)
             {
                 return FAILURE;
             }
 
-            /*  */
-            if(str[i] != 'a' && str[i] != 'b' && str[i] != 'f' && str[i] != 'n' && str[i] != 'r' && str[i] != 't' && str[i] != 'v' && 
+            /* Validate the supported string escape character */
+            if (str[i] != 'a' && str[i] != 'b' && str[i] != 'f' && str[i] != 'n' && str[i] != 'r' && str[i] != 't' && str[i] != 'v' &&
                 str[i] != '\\' && str[i] != '\'' && str[i] != '"' && str[i] != '?' && str[i] != '0')
             {
                 return FAILURE;
             }
         }
-        
-        /*  */
-        else if(ch == '"')
+
+        /* Reject an unescaped quotation mark inside the string */
+        else if (ch == '"')
         {
             return FAILURE;
         }
@@ -264,146 +448,194 @@ int isStringLiteral(const char *str)
     return SUCCESS;
 }
 
-/*  */
-void categorizeToken(Token* token)
+/* Check whether the token is a valid preprocessor directive name */
+int isPreprocessor(const char *str)
 {
-    /*  */
-    if(token == NULL)
+    /* Declare variables for list traversal */
+    int i, size;
+
+    /* List the supported preprocessor directives */
+    const char *directives[] = {"#include", "#define", "#undef", "#if", "#ifdef", "#ifndef", "#elif", "#else", "#endif", "#line", "#error",
+                                "#pragma"};
+
+    /* Reject a NULL input string */
+    if (str == NULL)
+    {
+        return FAILURE;
+    }
+
+    /* Get the number of supported directives */
+    size = sizeof(directives) / sizeof(directives[0]);
+
+    /* Search the supported directive list */
+    for (i = 0; i < size; i++)
+    {
+        /* Compare the input with the supported list entry */
+        if (strcmp(str, directives[i]) == 0)
+        {
+            return SUCCESS;
+        }
+    }
+
+    /* Return failure when validation does not succeed */
+    return FAILURE;
+}
+
+/* Assign the appropriate category to a token */
+void categorizeToken(Token *token)
+{
+    /* Ignore a NULL token pointer */
+    if (token == NULL)
     {
         return;
     }
 
-    /*  */
-    if(token->lexeme[0] == '#')
+    /* Identify a preprocessor directive */
+    if (isPreprocessor(token->lexeme))
     {
-        /*  */
+        /* Assign the preprocessor token category */
         token->type = PREPROCESSOR;
         return;
     }
 
-    /*  */
-    else if(isKeyword(token->lexeme))
+    /* Check whether the token is a keyword */
+    else if (isKeyword(token->lexeme))
     {
-        /*  */
+        /* Assign the keyword token category */
         token->type = KEYWORD;
     }
 
-    /*  */
-    else if(isIdentifier(token->lexeme))
+    /* Check whether the token is an identifier */
+    else if (isIdentifier(token->lexeme))
     {
-        /*  */
+        /* Assign the identifier token category */
         token->type = IDENTIFIER;
     }
 
-    /*  */
-    else if(isConstant(token->lexeme))
+    /* Check whether the token is a numeric constant */
+    else if (isConstant(token->lexeme))
     {
-        /*  */
-        token->type = CONSTANT;
+        /* Distinguish floating-point constants from integers */
+        if (isFloatingConstant(token->lexeme))
+        {
+            /* Assign the floating-point token category */
+            token->type = FLOATING_CONSTANT;
+        }
+
+        /* Handle the remaining case */
+        else
+        {
+            /* Assign the integer token category */
+            token->type = INTEGER_CONSTANT;
+        }
     }
 
-    /*  */
-    else if(token->lexeme[0] == '\'')
+    /* Check whether the token is a character constant */
+    else if (token->lexeme[0] == '\'')
     {
-        /*  */
-        if(isCharacterConstant(token->lexeme))
+        /* Validate the character constant */
+        if (isCharacterConstant(token->lexeme))
         {
-            /*  */
+            /* Assign the character-constant category */
             token->type = CHARACTER_CONSTANT;
         }
         else
         {
-            /*  */
+            /* Mark the token as unknown */
             token->type = UNKNOWN;
         }
     }
 
-    /*  */
-    else if(token->lexeme[0] == '"')
+    /* Check whether the token is a string literal */
+    else if (token->lexeme[0] == '"')
     {
-        /*  */
-        if(isStringLiteral(token->lexeme))
+        /* Validate the string literal */
+        if (isStringLiteral(token->lexeme))
         {
-            /*  */
+            /* Assign the string-literal category */
             token->type = STRING_LITERAL;
         }
         else
         {
-            /*  */
+            /* Mark the token as unknown */
             token->type = UNKNOWN;
         }
     }
 
-    /*  */
-    else if(isOperator(token->lexeme))
+    /* Check whether the token is an operator */
+    else if (isOperator(token->lexeme))
     {
-        /*  */
+        /* Assign the operator token category */
         token->type = OPERATOR;
     }
 
-    /*  */
+    /* Check whether the token is a special character */
     else if (token->lexeme[0] != '\0' && token->lexeme[1] == '\0' && isSpecialCharacter(token->lexeme[0]))
     {
-        /*  */
+        /* Assign the special-character category */
         token->type = SPECIAL_CHARACTER;
     }
 
-    /*  */
+    /* Handle the remaining case */
     else
     {
-        /*  */
+        /* Mark the token as unknown */
         token->type = UNKNOWN;
     }
 }
 
-/*  */
-const char* getTokenTypeName(TokenType type)
+/* Return the display name for a token category */
+const char *getTokenTypeName(TokenType type)
 {
-    /*  */
+    /* Select the name corresponding to the token category */
     switch (type)
     {
-        /*  */
-        case KEYWORD:
-            return "KEYWORD";
+    /* Handle the corresponding token category */
+    case KEYWORD:
+        return "KEYWORD";
 
-        /*  */
-        case OPERATOR:
-            return "OPERATOR";
+    /* Handle the corresponding token category */
+    case OPERATOR:
+        return "OPERATOR";
 
-        /*  */
-        case SPECIAL_CHARACTER:
-            return "SPECIAL_CHARACTER";
+    /* Handle the corresponding token category */
+    case SPECIAL_CHARACTER:
+        return "SPECIAL_CHARACTER";
 
-        /*  */
-        case CONSTANT:
-            return "CONSTANT";
+    /* Handle the corresponding token category */
+    case INTEGER_CONSTANT:
+        return "INTEGER_CONSTANT";
 
-        /*  */
-        case CHARACTER_CONSTANT:
-            return "CHARACTER_CONSTANT";
+    /* Handle the corresponding token category */
+    case FLOATING_CONSTANT:
+        return "FLOATING_CONSTANT";
 
-        /*  */
-        case STRING_LITERAL:
-            return "STRING_LITERAL";
+    /* Handle the corresponding token category */
+    case CHARACTER_CONSTANT:
+        return "CHARACTER_CONSTANT";
 
-        /*  */
-        case IDENTIFIER:
-            return "IDENTIFIER";
+    /* Handle the corresponding token category */
+    case STRING_LITERAL:
+        return "STRING_LITERAL";
 
-        /*  */
-        case UNKNOWN:
-            return "UNKNOWN";
+    /* Handle the corresponding token category */
+    case IDENTIFIER:
+        return "IDENTIFIER";
 
-        /*  */
-        case PREPROCESSOR:
-            return "PREPROCESSOR";
+    /* Handle the corresponding token category */
+    case UNKNOWN:
+        return "UNKNOWN";
 
-        /*  */
-        case END_OF_FILE:
-            return "END_OF_FILE";
+    /* Handle the corresponding token category */
+    case PREPROCESSOR:
+        return "PREPROCESSOR";
 
-        /*  */
-        default:
-            return "INVALID";
+    /* Handle the corresponding token category */
+    case END_OF_FILE:
+        return "END_OF_FILE";
+
+    /* Handle any remaining token category */
+    default:
+        return "INVALID";
     }
 }

@@ -1,13 +1,13 @@
 #ifndef KEYWORD_H
 #define KEYWORD_H
 
-/*  */
+/* Include shared token definitions and constants */
 #include "token.h"
 
-/*  */
-#define MAX_KEYWORDS 32
+/* Define the number of supported keywords */
+#define MAX_KEYWORDS 44
 
-/*  */
-int isKeyword(const char* str);
+/* Declare the keyword lookup function */
+int isKeyword(const char *str);
 
 #endif

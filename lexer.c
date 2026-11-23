@@ -33,165 +33,228 @@ int initializeLexer(const char *filename)
     return SUCCESS;
 }
 
-/*  */
+/* Retrieve the next token from the source file */
 Token getNextToken(void)
 {
-    /*  */
+    /* Declare token-scanning state variables */
     int ch, i = 0;
     Token token;
     int is_number = 0;
     int overflow = 0;
 
-    /*  */
+    /* Check whether the source file is initialized */
     if (fptr == NULL)
     {
-        /*  */
+        /* Return the end-of-file token */
         token.type = END_OF_FILE;
         return token;
     }
 
-    /* Start scanning for the next token */
-    next_token:
+/* Start scanning for the next token */
+next_token:
 
     /* Reset token variables */
     i = 0;
     is_number = 0;
     overflow = 0;
 
-    /*  */
+    /* Reset the token before scanning */
     token.lexeme[0] = '\0';
     token.type = UNKNOWN;
 
     /* Read next character */
     ch = fgetc(fptr);
 
-    /*  */
-    while(ch != EOF && isspace((unsigned char)ch))
+    /* Skip whitespace before scanning a token */
+    while (ch != EOF && isspace((unsigned char)ch))
     {
         ch = fgetc(fptr);
     }
 
-    /*  */
+    /* Check whether the end of the input has been reached */
     if (ch == EOF)
     {
-        /*  */
+        /* Return the end-of-file token */
         token.type = END_OF_FILE;
         return token;
     }
 
-    /*  */
-    if(isdigit((unsigned char)ch))
+    /* Check whether the token begins with a digit */
+    if (isdigit((unsigned char)ch))
     {
-        /*  */
+        /* Mark the token for numeric scanning */
         is_number = 1;
     }
 
-    /*  */
-    else if(ch == '.')
+    /* Handle a dot or a leading-dot numeric constant */
+    else if (ch == '.')
     {
-        /*  */
+        /* Read the character following the dot */
         int next = fgetc(fptr);
 
-        /*  */
-        if(next != EOF && isdigit((unsigned char)next))
+        /* Check for an ellipsis sequence */
+        if (next == '.')
         {
-            /*  */
+            /* Read the third character for ellipsis detection */
+            int third = fgetc(fptr);
+
+            /* Confirm the three-dot sequence */
+            if (third == '.')
+            {
+                /* Store the ellipsis lexeme */
+                strcpy(token.lexeme, "...");
+            }
+
+            /* Handle the remaining token-scanning case */
+            else
+            {
+                /* Return the lookahead character to the input stream */
+                if (third != EOF)
+                {
+                    /* Return the lookahead character to the input stream */
+                    ungetc(third, fptr);
+                }
+
+                /* Return the lookahead character to the input stream */
+                ungetc(next, fptr);
+
+                /* Reset the token before scanning */
+                token.lexeme[0] = ch;
+                token.lexeme[1] = '\0';
+            }
+        }
+
+        /* Check whether the dot begins a floating constant */
+        else if (next != EOF && isdigit((unsigned char)next))
+        {
+            /* Mark the token for numeric scanning */
             is_number = 1;
 
-            /*  */
+            /* Return the lookahead character to the input stream */
             ungetc(next, fptr);
         }
 
-        /*  */
-        else if(next != EOF)
+        /* Handle the remaining token-scanning case */
+        else
         {
-            /*  */
-            ungetc(next, fptr);
+            /* Check the required condition */
+            if (next != EOF)
+            {
+                /* Return the lookahead character to the input stream */
+                ungetc(next, fptr);
+            }
+
+            /* Reset the token before scanning */
+            token.lexeme[0] = ch;
+            token.lexeme[1] = '\0';
         }
     }
 
-    /*  */
-    if(isalpha((unsigned char)ch) || ch == '_')
+    /* Check whether the token begins with an identifier */
+    if (isalpha((unsigned char)ch) || ch == '_')
     {
-        /*  */
+        /* Read the remaining identifier characters */
         while (ch != EOF && (isalnum((unsigned char)ch) || ch == '_'))
         {
-            /*  */
+            /* Check available space in the token buffer */
             if (i < MAX_TOKEN_SIZE - 1)
             {
-                /*  */
+                /* Append the current character to the token */
                 token.lexeme[i++] = ch;
             }
+
+            /* Handle the remaining token-scanning case */
             else
             {
-                /*  */
+                /* Mark the token as exceeding the buffer limit */
                 overflow = 1;
             }
 
-            /*  */
+            /* Read the next character from the source file */
             ch = fgetc(fptr);
         }
 
-        /*  */
-        if(ch != EOF)
+        /* Check whether a lookahead character was read */
+        if (ch != EOF)
         {
-            /*  */
+            /* Return the lookahead character to the input stream */
             ungetc(ch, fptr);
         }
 
-        /*  */
+        /* Terminate the token lexeme */
         token.lexeme[i] = '\0';
     }
 
-    /*  */
+    /* Scan a numeric constant */
     else if (is_number)
     {
-        /* Scan numeric characters and any extra decimal points */
-        while (ch != EOF && (isdigit((unsigned char)ch) || ch == '.'))
-        {
-            /*  */
-            if (i < MAX_TOKEN_SIZE - 1)
-            {
-                /*  */
-                token.lexeme[i++] = ch;
-            }
-            else
-            {
-                /*  */
-                overflow = 1;
-            }
+        /* Track the previous character during numeric scanning */
+        int prev = ch;
 
-            /*  */
-            ch = fgetc(fptr);
-        }
-
-        /* Continue consuming trailing alphanumeric/dot/underscore characters until delimiter */
-        if (ch != EOF && (isalpha((unsigned char)ch) || ch == '_'))
+        /* Scan complete numeric constant */
+        while (ch != EOF)
         {
-            /*  */
-            while (ch != EOF && (isalnum((unsigned char)ch) || ch == '_' || ch == '.'))
+            /* Accept the next character of the numeric token */
+            if (isalnum((unsigned char)ch) || ch == '_' || ch == '.')
             {
-                /*  */
+                /* Store numeric character */
                 if (i < MAX_TOKEN_SIZE - 1)
                 {
-                    /*  */
+                    /* Append the current character to the token */
                     token.lexeme[i++] = ch;
                 }
+
+                /* Handle the remaining token-scanning case */
                 else
                 {
-                    /*  */
+                    /* Mark the token as exceeding the buffer limit */
                     overflow = 1;
                 }
 
-                /*  */
+                /* Document the next step in the current operation */
+                prev = ch;
+
+                /* Read the next character from the source file */
                 ch = fgetc(fptr);
+            }
+
+            /* Handle exponent sign */
+            else if ((ch == '+' || ch == '-') && (((prev == 'e' || prev == 'E') && !(token.lexeme[0] == '0' && (token.lexeme[1] == 'x' || 
+                        token.lexeme[1] == 'X'))) || ((prev == 'p' || prev == 'P') && token.lexeme[0] == '0' && (token.lexeme[1] == 'x' || 
+                        token.lexeme[1] == 'X'))))
+            {
+                /* Store exponent sign */
+                if (i < MAX_TOKEN_SIZE - 1)
+                {
+                    /* Append the current character to the token */
+                    token.lexeme[i++] = ch;
+                }
+
+                /* Handle the remaining token-scanning case */
+                else
+                {
+                    /* Mark the token as exceeding the buffer limit */
+                    overflow = 1;
+                }
+
+                /* Document the next step in the current operation */
+                prev = ch;
+
+                /* Read the next character from the source file */
+                ch = fgetc(fptr);
+            }
+
+            /* Handle the remaining token-scanning case */
+            else
+            {
+                break;
             }
         }
 
-        /* Push back the delimiter character */
+        /* Push back delimiter character */
         if (ch != EOF)
         {
-            /*  */
+            /* Return the lookahead character to the input stream */
             ungetc(ch, fptr);
         }
 
@@ -199,10 +262,10 @@ Token getNextToken(void)
         token.lexeme[i] = '\0';
     }
 
-    /*  */
-    else if(ch == '\'')
+    /* Scan a character constant */
+    else if (ch == '\'')
     {
-        /*  */
+        /* Declare the character lookahead variable */
         int next;
         int escaped = 0;
 
@@ -210,45 +273,65 @@ Token getNextToken(void)
         token.lexeme[i++] = ch;
 
         /* Read characters until closing quote, newline or EOF */
-        while((next = fgetc(fptr)) != EOF && next != '\n')
+        while ((next = fgetc(fptr)) != EOF && next != '\n')
         {
             /* Store character */
-            if(i < MAX_TOKEN_SIZE - 1)
+            if (i < MAX_TOKEN_SIZE - 1)
             {
-                /*  */
+                /* Append a character to the literal */
                 token.lexeme[i++] = next;
             }
             else
             {
-                /*  */
+                /* Mark the token as exceeding the buffer limit */
                 overflow = 1;
             }
 
             /* Handle escape sequence */
-            if(escaped)
+            if (escaped)
             {
-                /*  */
+                /* Reset the escape-state flag */
                 escaped = 0;
             }
 
-            /*  */
-            else if(next == '\\')
+            /* Detect the start of an escape sequence */
+            else if (next == '\\')
             {
-                /*  */
+                /* Set the escape-state flag */
                 escaped = 1;
             }
 
-            /*  */
-            else if(next == '\'')
+            /* Check for the closing character-constant delimiter */
+            else if (next == '\'')
             {
                 break;
             }
         }
 
-        /* Push back newline */
-        if(next == '\n')
+        /* Recover from a sequence of three consecutive single quotes */
+        if (i == 2 && next == '\'')
         {
-            /*  */
+            int lookahead = fgetc(fptr);
+
+            if (lookahead == '\'')
+            {
+                /* Include the extra quote in the malformed character token */
+                token.lexeme[i++] = lookahead;
+                token.lexeme[i] = '\0';
+                token.type = UNKNOWN;
+                return token;
+            }
+            else if (lookahead != EOF)
+            {
+                /* Return the lookahead character to the input stream */
+                ungetc(lookahead, fptr);
+            }
+        }
+
+        /* Push back newline */
+        if (next == '\n')
+        {
+            /* Return the lookahead character to the input stream */
             ungetc(next, fptr);
         }
 
@@ -256,10 +339,10 @@ Token getNextToken(void)
         token.lexeme[i] = '\0';
     }
 
-    /*  */
-    else if(ch == '"')
+    /* Scan a string literal */
+    else if (ch == '"')
     {
-        /*  */
+        /* Declare the character lookahead variable */
         int next;
         int escaped = 0;
 
@@ -267,45 +350,45 @@ Token getNextToken(void)
         token.lexeme[i++] = ch;
 
         /* Read characters until closing quote, newline or EOF */
-        while((next = fgetc(fptr)) != EOF && next != '\n')
+        while ((next = fgetc(fptr)) != EOF && next != '\n')
         {
-            /*  */
+            /* Check available space in the token buffer */
             if (i < MAX_TOKEN_SIZE - 1)
             {
-                /*  */
+                /* Append a character to the literal */
                 token.lexeme[i++] = next;
             }
             else
             {
-                /*  */
+                /* Mark the token as exceeding the buffer limit */
                 overflow = 1;
             }
 
             /* Handle escape sequence */
-            if(escaped)
+            if (escaped)
             {
-                /*  */
+                /* Reset the escape-state flag */
                 escaped = 0;
             }
 
-            /*  */
-            else if(next == '\\')
+            /* Detect the start of an escape sequence */
+            else if (next == '\\')
             {
-                /*  */
+                /* Set the escape-state flag */
                 escaped = 1;
             }
 
-            /*  */
-            else if(next == '"')
+            /* Handle the remaining token-scanning case */
+            else if (next == '"')
             {
                 break;
             }
         }
 
         /* Push back newline */
-        if(next == '\n')
+        if (next == '\n')
         {
-            /*  */
+            /* Return the lookahead character to the input stream */
             ungetc(next, fptr);
         }
 
@@ -313,71 +396,94 @@ Token getNextToken(void)
         token.lexeme[i] = '\0';
     }
 
-    /*  */
+    /* Scan a preprocessor marker or token-pasting operator */
     else if (ch == '#')
     {
-        /*  */
+        /* Declare the character lookahead variable */
         int next;
 
-        /* Store '#' in token.lexeme */
-        token.lexeme[i++] = ch;
-
-        /* Read next character */
+        /* Read the next character from the source file */
         next = fgetc(fptr);
 
-        /* Skip any whitespace between '#' and the directive keyword */
-        while (next == ' ' || next == '\t')
+        /* Check for the token-pasting operator */
+        if (next == '#')
         {
-            /*  */
-            next = fgetc(fptr);
+            /* Document the next step in the current operation */
+            strcpy(token.lexeme, "##");
         }
 
-        /* Store alphabetic characters following '#' */
-        while (next != EOF && isalpha((unsigned char)next))
+        /* Handle the remaining token-scanning case */
+        else
         {
-            /*  */
-            if (i < MAX_TOKEN_SIZE - 1)
+            /* Check the required condition */
+            if (next != EOF)
             {
-                /*  */
-                token.lexeme[i++] = next;
-            }
-            else
-            {
-                /*  */
-                overflow = 1;
+                /* Return the lookahead character to the input stream */
+                ungetc(next, fptr);
             }
 
-            /*  */
+            /* Store '#' in token.lexeme */
+            token.lexeme[i++] = ch;
+
+            /* Read next character */
             next = fgetc(fptr);
-        }
 
-        /* Push back next character if it is not EOF */
-        if (next != EOF)
-        {
-            /*  */
-            ungetc(next, fptr);
-        }
+            /* Skip any whitespace between '#' and the directive keyword */
+            while (next == ' ' || next == '\t')
+            {
+                /* Read the next character from the source file */
+                next = fgetc(fptr);
+            }
 
-        /* Terminate token.lexeme */
-        token.lexeme[i] = '\0';
+            /* Store alphabetic characters following '#' */
+            while (next != EOF && (isalnum((unsigned char)next) || next == '_'))
+            {
+                /* Check available space in the token buffer */
+                if (i < MAX_TOKEN_SIZE - 1)
+                {
+                    /* Append a character to the literal */
+                    token.lexeme[i++] = next;
+                }
+
+                /* Handle the remaining token-scanning case */
+                else
+                {
+                    /* Mark the token as exceeding the buffer limit */
+                    overflow = 1;
+                }
+
+                /* Read the next character from the source file */
+                next = fgetc(fptr);
+            }
+
+            /* Push back next character if it is not EOF */
+            if (next != EOF)
+            {
+                /* Return the lookahead character to the input stream */
+                ungetc(next, fptr);
+            }
+
+            /* Terminate token.lexeme */
+            token.lexeme[i] = '\0';
+        }
     }
 
-    /*  */
+    /* Check for comments or division operators */
     else if (ch == '/')
     {
-        /*  */
+        /* Declare the character lookahead variable */
         int next;
 
-        /*  */
+        /* Read the next character from the source file */
         next = fgetc(fptr);
 
-        /*  */
+        /* Detect a single-line comment */
         if (next == '/')
         {
             /* Consume all characters until newline or EOF */
             while (next != '\n' && next != EOF)
             {
-                /*  */
+                /* Read the next character from the source file */
                 next = fgetc(fptr);
             }
 
@@ -385,7 +491,7 @@ Token getNextToken(void)
             goto next_token;
         }
 
-        /*  */
+        /* Detect a multi-line comment */
         else if (next == '*')
         {
             /* Track previous and current characters to detect closing delimiter */
@@ -401,23 +507,23 @@ Token getNextToken(void)
                 return token;
             }
 
-            /*  */
+            /* Read the next character inside the comment */
             curr = fgetc(fptr);
 
-            /*  */
+            /* Scan until the multi-line comment closes */
             while (curr != EOF)
             {
-                /*  */
+                /* Check for the closing comment delimiter */
                 if (prev == '*' && curr == '/')
                 {
                     /* Comment has ended */
                     break;
                 }
 
-                /*  */
+                /* Update the previous comment character */
                 prev = curr;
 
-                /*  */
+                /* Read the next character inside the comment */
                 curr = fgetc(fptr);
             }
 
@@ -434,7 +540,7 @@ Token getNextToken(void)
             goto next_token;
         }
 
-        /*  */
+        /* Recognize the division-assignment operator */
         else if (next == '=')
         {
             token.lexeme[i++] = ch;
@@ -446,7 +552,7 @@ Token getNextToken(void)
             /* Push back the lookahead character if it isn't EOF */
             if (next != EOF)
             {
-                /*  */
+                /* Return the lookahead character to the input stream */
                 ungetc(next, fptr);
             }
 
@@ -456,10 +562,10 @@ Token getNextToken(void)
         }
     }
 
-    /*  */
-    else if(isOperator((char[]){ch, '\0'}))
+    /* Check whether the character begins an operator */
+    else if (isOperator((char[]){ch, '\0'}))
     {
-        /*  */
+        /* Declare storage for a multi-character operator */
         char temp[4];
         int next;
 
@@ -470,28 +576,28 @@ Token getNextToken(void)
         /* Read second character */
         next = fgetc(fptr);
 
-        if(next != EOF)
+        if (next != EOF)
         {
-            /*  */
+            /* Append the second operator character */
             temp[1] = next;
             temp[2] = '\0';
 
             /* Check two-character operator */
-            if(isOperator(temp))
+            if (isOperator(temp))
             {
                 /* Read third character */
                 next = fgetc(fptr);
 
-                if(next != EOF)
+                if (next != EOF)
                 {
-                    /*  */
+                    /* Append the third operator character */
                     temp[2] = next;
                     temp[3] = '\0';
 
                     /* Check three-character operator */
-                    if(isOperator(temp))
+                    if (isOperator(temp))
                     {
-                        /*  */
+                        /* Store the recognized operator lexeme */
                         strcpy(token.lexeme, temp);
                     }
                     else
@@ -499,16 +605,16 @@ Token getNextToken(void)
                         /* Push back third character */
                         ungetc(next, fptr);
 
-                        /*  */
+                        /* Terminate the two-character operator candidate */
                         temp[2] = '\0';
 
-                        /*  */
+                        /* Store the recognized operator lexeme */
                         strcpy(token.lexeme, temp);
                     }
                 }
                 else
                 {
-                    /*  */
+                    /* Store the recognized operator lexeme */
                     strcpy(token.lexeme, temp);
                 }
             }
@@ -517,37 +623,37 @@ Token getNextToken(void)
                 /* Push back second character */
                 ungetc(next, fptr);
 
-                /*  */
+                /* Reduce the candidate to a single-character operator */
                 temp[1] = '\0';
 
-                /*  */
+                /* Store the recognized operator lexeme */
                 strcpy(token.lexeme, temp);
             }
         }
         else
         {
-            /*  */
+            /* Store the recognized operator lexeme */
             strcpy(token.lexeme, temp);
         }
     }
 
-    /*  */
+    /* Handle the remaining token-scanning case */
     else
     {
-        /*  */
+        /* Reset the token before scanning */
         token.lexeme[0] = ch;
         token.lexeme[1] = '\0';
     }
 
-    /*  */
+    /* Check whether the token exceeded the buffer limit */
     if (overflow)
     {
-        /*  */
+        /* Classify an oversized token as unknown */
         token.type = UNKNOWN;
         return token;
     }
 
-    /*  */
+    /* Determine the token category */
     categorizeToken(&token);
 
     return token;
